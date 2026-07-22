@@ -8,6 +8,7 @@ import {
   looksLikeHtml,
   normName,
 } from "@/lib/import-parse";
+import { expandSpecialty } from "@/lib/specialty-codes";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Bulk import UI. The MR drops in the Excel/CSV their company portal exports;
@@ -96,6 +97,9 @@ export function DoctorBulkImport({
         for (const [i, field] of Object.entries(colMap)) {
           data[field] = String(line[Number(i)] ?? "").trim();
         }
+        // Portal specialty codes → readable names, shown in the review table
+        // so the MR sees "Orthopedics", not "ORT", before importing.
+        if (data.specialty) data.specialty = expandSpecialty(data.specialty);
         // "City" columns fold into the address the way our data expects
         // ("Salt Lake, Kolkata") instead of being silently dropped.
         if (data.city) {

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/authz";
 import { rolesWith } from "@/lib/roles";
 import { guarded } from "@/lib/api";
 import { rateLimit } from "@/lib/rate-limit";
+import { expandSpecialty } from "@/lib/specialty-codes";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Bulk doctor import — the parking-lot spec, plain code, no AI.
@@ -86,7 +87,9 @@ export const POST = guarded(async (request: Request) => {
     const created = await prisma.doctor.create({
       data: {
         name,
-        specialty: clamp(r.specialty, 60) || "General",
+        // Safety net: expand any code that slipped through un-normalized
+        // (e.g. an older client, or a direct API call).
+        specialty: expandSpecialty(clamp(r.specialty, 60)) || "General",
         qualification: clamp(r.qualification, 100),
         hospital,
         chamberAddress: clamp(r.chamber_address, 200),

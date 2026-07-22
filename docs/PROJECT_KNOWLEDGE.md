@@ -321,6 +321,17 @@ review says otherwise.
   `＋ Add "<what you typed>" to the directory`, prefilling the name.
   **Still missing here: the consent checkbox** (pre-launch blocker 2).
 
+- **Done 2026-07-22 (27): portal specialty codes expand on import.** Sam's
+  real export uses codes ("ORT", "SUR", "MED"). `lib/specialty-codes.ts`
+  `expandSpecialty()` maps ~60 common Indian portal codes/aliases → full names
+  (case/dot/space-tolerant; unknown values kept verbatim so real or unusual
+  specialties are never mangled; 5 tests). Applied in the bulk-import row build
+  (review table shows "Orthopedics" before import) AND the server bulk route
+  (safety net for old clients / direct API). Single-add is unaffected — its
+  combobox already suggests full names. **This was the last pure-code item on
+  the standing plan; remaining work is field data only (import real doctors →
+  consent → purge seeds → flip NEXT_PUBLIC_SITE_LAUNCHED).**
+
 - **Fixed 2026-07-22 (26): public attribution is role-only for EVERY role.**
   The earlier anonymity change hid only MR names; admin/doctor/clinic names
   still showed ("Last confirmed by Sam Patra"). Now `serializeDoctor`
