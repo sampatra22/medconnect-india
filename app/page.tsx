@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MrDoorCta } from "@/components/mr-door-cta";
 import { orgAndSiteJsonLd, faqJsonLd, FAQ } from "@/lib/structured-data";
-import { Search, MapPin, Clock, BadgeCheck } from "lucide-react";
+import { Search, MapPin, Clock, BadgeCheck, ArrowRight, Users } from "lucide-react";
 
 // Simplified homepage: one job for the public (find a doctor, see live
 // status) and one clear door for MRs (log in → dashboard). No fake stats,
@@ -46,12 +46,26 @@ export default function Home() {
             </Button>
           </form>
 
-          <p className="mt-3 text-sm text-slate-500">
-            or{" "}
-            <Link href="/doctors" className="text-blue-600 font-medium hover:underline">
-              browse all doctors →
+          {/* Secondary CTA — a real button, not a text link. Anyone who
+              doesn't know the doctor's name needs this door to /doctors. */}
+          <div className="mt-6 flex flex-col items-center">
+            <div className="flex items-center gap-3 w-full max-w-xs text-xs uppercase tracking-wider text-slate-400">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              or
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            </div>
+            <Link
+              href="/doctors"
+              className="group mt-4 inline-flex items-center gap-2 rounded-full border-2 border-blue-200 dark:border-blue-900 bg-white dark:bg-slate-900 px-6 py-3 text-sm sm:text-base font-semibold text-blue-700 dark:text-blue-300 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-600 hover:bg-blue-50 hover:shadow-lg dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              <Users className="h-4 w-4 shrink-0" />
+              Browse all doctors
+              <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
             </Link>
-          </p>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              Free to check · No login needed
+            </p>
+          </div>
         </div>
       </section>
 
@@ -122,6 +136,30 @@ export default function Home() {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Closing CTA — the last thing on the page is the one action we want:
+          open the directory. Mirrors the hero, primary weight this time. */}
+      <section className="bg-gradient-to-b from-white to-blue-50 dark:from-slate-950 dark:to-slate-900 border-t border-slate-200 dark:border-slate-800">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white text-balance">
+            See who&apos;s available right now
+          </h2>
+          <p className="mt-3 text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+            Live status, today&apos;s hours and chamber details for every doctor
+            on MedConnect India — filter by city, specialty or hospital.
+          </p>
+          <Link
+            href="/doctors"
+            className="group mt-8 inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-blue-600/25 transition-all hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            Browse all doctors
+            <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+          </Link>
+          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+            Free · No login needed
+          </p>
         </div>
       </section>
 
