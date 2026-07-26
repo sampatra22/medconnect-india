@@ -167,6 +167,67 @@ export function DoctorStatusBadge({ doctor }: { doctor: StatusFields }) {
 }
 
 /**
+ * The badge's one-line form, for dense surfaces — today, the search
+ * suggestions dropdown, where a row has to carry name, specialty, area and
+ * availability without becoming a card.
+ *
+ * It lives in THIS file on purpose. The compact form is smaller, not more
+ * relaxed: same freshness rule, same palette, same refusal to colour a stale
+ * status. A search box that shows a confident green "Available" on two-day-old
+ * data would spend the trust the directory is built to earn — and it would do
+ * it at the exact moment a patient decides whether to leave the house.
+ */
+export function CompactStatus({ doctor }: { doctor: StatusFields }) {
+  const now = useNow();
+  const f = statusFreshness(
+    doctor.status,
+    doctor.status_updated_at,
+    doctor.status_updated_by_role,
+    now
+  );
+
+  if (!f.isLive) {
+    const usual = timetableFallback(
+      doctor.timetable,
+      istDayKey(now),
+      doctor.consultation_timing
+    );
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 whitespace-nowrap">
+        <span className="h-1.5 w-1.5 flex-none rounded-full bg-slate-300" />
+        {usual ? `Usually ${usual}` : "Not confirmed today"}
+      </span>
+    );
+  }
+
+  const strong = STATUS_STRONG[doctor.status] ?? NEUTRAL;
+  const reported = !f.isVerifiedSource;
+  const label = STATUS_LABEL[doctor.status] ?? "Unknown";
+
+  return (
+    <span
+      className={[
+        "inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap",
+        f.confidence === "ageing" ? "opacity-70" : "",
+        reported
+          ? "border border-dashed border-current bg-transparent text-slate-500"
+          : strong.chip,
+      ].join(" ")}
+      title={
+        reported
+          ? "Reported by a visiting MR, not confirmed by the doctor or clinic."
+          : "Confirmed by the doctor or their clinic."
+      }
+    >
+      <span
+        className={`h-1.5 w-1.5 flex-none rounded-full ${reported ? "bg-slate-400" : strong.dot}`}
+      />
+      {label}
+    </span>
+  );
+}
+
+/**
  * The line under the badge: who stands behind this status, and how old it is.
  * An MR is named WITH their company — that pairing is the accountability
  * mechanism, not decoration.

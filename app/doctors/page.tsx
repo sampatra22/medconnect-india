@@ -14,6 +14,7 @@ import { doctorShareMessage } from "@/lib/doctor-share";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { DoctorAvatar } from "@/components/doctor-avatar";
+import { DoctorSearch } from "@/components/doctor-search";
 import { track } from "@/lib/track";
 import { doctorSlug } from "@/lib/doctor-slug";
 
@@ -470,12 +471,16 @@ export default function DoctorsPage() {
             main tool), and the three dropdowns share one compact row below
             instead of stacking into a screen-tall wall before any doctor. */}
         <div className="bg-white rounded-2xl shadow-sm p-3 sm:p-4 mb-6 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
-          <input
-            type="text"
-            placeholder="Search doctor by name…"
+          {/* Same type-ahead as the homepage. Picking a row opens that doctor;
+              typing keeps filtering the cards below, so the box serves both
+              "I know who I want" and "show me who's around". */}
+          <DoctorSearch
+            variant="inline"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="col-span-3 sm:col-span-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+            onValueChange={setSearch}
+            submitNavigates={false}
+            placeholder="Search doctor, specialty or hospital…"
+            className="col-span-3 sm:col-span-1"
           />
           <select
             value={city}

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MrDoorCta } from "@/components/mr-door-cta";
+import { DoctorSearch } from "@/components/doctor-search";
 import { orgAndSiteJsonLd, faqJsonLd, FAQ } from "@/lib/structured-data";
 import { Search, MapPin, Clock, BadgeCheck, ArrowRight, Users } from "lucide-react";
 
@@ -28,23 +28,11 @@ export default function Home() {
             updated from the field, free to check.
           </p>
 
-          {/* Plain GET form: works without JavaScript, lands on /doctors?q=… */}
-          <form
-            action="/doctors"
-            method="GET"
-            className="mt-8 max-w-xl mx-auto flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-md p-2"
-          >
-            <Search className="h-5 w-5 text-slate-400 ml-2 shrink-0" />
-            <input
-              type="text"
-              name="q"
-              placeholder="Search doctor by name…"
-              className="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
-            />
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 rounded-xl shrink-0">
-              Search
-            </Button>
-          </form>
+          {/* Type-ahead search. Still a plain GET form underneath, so it works
+              with JavaScript off; with it, five live suggestions drop down. */}
+          <div className="mt-8 max-w-xl mx-auto text-left">
+            <DoctorSearch variant="hero" />
+          </div>
 
           {/* Secondary CTA — a real button, not a text link. Anyone who
               doesn't know the doctor's name needs this door to /doctors. */}

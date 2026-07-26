@@ -21,6 +21,10 @@ const EVENTS = new Set([
   "share_tap",
   "board_share",
   "pa_page_view",
+  // A search suggestion was tapped. Worth its own counter: the ratio of
+  // suggest_pick to directory_view is the honest measure of whether the search
+  // bar answers people or merely dumps them into the list.
+  "suggest_pick",
   // server-side truth events (recorded by their own routes, not the beacon):
   // "status_update", "pa_status_update"
 ]);
