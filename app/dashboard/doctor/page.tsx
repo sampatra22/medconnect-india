@@ -11,6 +11,14 @@ import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { statusFreshness } from "@/lib/status-freshness";
+import {
+  PAGE_BG,
+  SURFACE,
+  BTN_SECONDARY,
+  BTN_GHOST,
+  PageHeader,
+  CardSkeleton,
+} from "@/components/ui/kit";
 
 type DayPlanItem = { id: string; time: string; activity: string; done: boolean };
 
@@ -348,52 +356,43 @@ export default function DoctorDashboard() {
   const doneCount = items.filter((i) => i.done).length;
 
   return (
-    <div className="min-h-screen bg-blue-50">
-      <div className="max-w-3xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-blue-800">
-              Doctor Dashboard
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">
-              Share your day — patients &amp; MRs plan around what you post here.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link
-              href="/doctors"
-              className="bg-white border border-blue-200 text-blue-700 text-sm font-semibold px-3 py-2 rounded-lg hover:bg-blue-50 transition"
-            >
-              👁 Public view
-            </Link>
-            <Link
-              href="/account"
-              className="bg-white border border-gray-200 text-gray-600 text-sm font-semibold px-3 py-2 rounded-lg hover:bg-gray-50 transition"
-            >
-              🔐 Account
-            </Link>
-            <button
-              onClick={() => signOut({ callbackUrl: "/login" })}
-              className="bg-white border border-gray-200 text-gray-600 text-sm font-semibold px-3 py-2 rounded-lg hover:bg-gray-50 transition"
-            >
-              Log out
-            </button>
-          </div>
-        </div>
+    <div className={PAGE_BG}>
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <PageHeader
+          eyebrow="Doctor dashboard"
+          title="Share your day"
+          purpose="Patients and MRs plan around what you post here — a status set once in the morning saves a dozen phone calls."
+          actions={
+            <>
+              <Link href="/doctors" className={BTN_SECONDARY}>
+                👁 Public view
+              </Link>
+              <Link href="/account" className={BTN_GHOST}>
+                Account
+              </Link>
+              <button onClick={() => signOut({ callbackUrl: "/login" })} className={BTN_GHOST}>
+                Log out
+              </button>
+            </>
+          }
+          className="mb-6"
+        />
 
         {savedMsg && (
-          <div className="mb-4 bg-green-100 text-green-800 text-sm font-semibold rounded-xl px-4 py-3">
+          <div className="mb-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <span className="grid h-5 w-5 flex-none place-items-center rounded-full bg-emerald-600 text-[11px] text-white">
+              ✓
+            </span>
             {savedMsg}
           </div>
         )}
 
         {loading ? (
-          <div className="bg-white rounded-2xl shadow-sm p-10 animate-pulse h-48" />
+          <CardSkeleton className="h-48" />
         ) : !linked ? (
           /* ── Claim flow: link this account to a directory profile ─────── */
-          <div className="bg-white rounded-2xl shadow-sm p-6">
-            <h2 className="font-bold text-gray-800 text-lg">Find your profile</h2>
+          <div className={`${SURFACE} p-6`}>
+            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Find your profile</h2>
             <p className="text-sm text-gray-500 mt-1 mb-4">
               Link your account to your directory profile once — after that only
               you (and admins) can edit your timetable and day plan.

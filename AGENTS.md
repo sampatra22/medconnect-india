@@ -41,6 +41,12 @@ Non-negotiable conventions (all exist — reuse, never reinvent):
 - Passwords: bcrypt. Security headers: `next.config.ts`. Self-signup creates
   MR accounts only; other roles are admin-created. Doctor accounts link to
   profiles through the one-time atomic claim flow.
+- **UI comes from `components/ui/kit.tsx`** — page headers, cards, stat tiles,
+  tab bars, empty states, buttons and selects all live there. Never hand-roll
+  one. The colour discipline is the load-bearing part: **blue is the product,
+  EMERALD MEANS LIVE-RIGHT-NOW and nothing else** — the moment green is used to
+  decorate, every green dot on a doctor's card becomes noise. Full rules and
+  rationale in `docs/design-system.md`; read it before any visual change.
 - Prefer boring, proven patterns over clever ones. Small, verifiable steps;
   run `npm run check` (`tsc --noEmit` + unit tests) before declaring anything
   done. Pure trust/date logic in `lib/` gets a `*.test.ts` beside it — those

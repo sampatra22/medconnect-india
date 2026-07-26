@@ -4,8 +4,23 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { homeFor } from "@/lib/roles";
+import { homeFor, ROLE_CONFIG } from "@/lib/roles";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import {
+  PAGE_BG,
+  SURFACE,
+  BTN_GHOST,
+  Eyebrow,
+  PageHeader,
+} from "@/components/ui/kit";
 
+// The landing pad for roles that don't have a dashboard of their own yet
+// (chemist, stockist, company, clinic staff). It used to celebrate the login —
+// a green tick and "Login Successful!" — which tells someone what they already
+// know and gives them nothing to do. A role without its own tools should still
+// leave here holding the two things this platform is for: who is sitting today,
+// and their own account.
 export default function Dashboard() {
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -26,55 +41,69 @@ export default function Dashboard() {
 
   if (status !== "authenticated" || !user || hasOwnHome) return null;
 
-  return (
-    <div className="min-h-screen bg-blue-50 flex items-center justify-center px-4 py-10">
-      <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md text-center">
-        <div className="text-4xl mb-4">✅</div>
-        <h1 className="text-2xl font-bold text-blue-700 mb-2">Login Successful!</h1>
-        <p className="text-gray-500 mb-4">Welcome back,</p>
-        <p className="text-xl font-bold text-gray-800">{user.name}</p>
-        <p className="text-sm text-gray-500 mt-1">{user.email}</p>
-        <span className="inline-block mt-3 bg-blue-100 text-blue-700 font-semibold px-4 py-1 rounded-full text-sm uppercase">
-          {user.role}
-        </span>
+  const roleLabel = user.role ? ROLE_CONFIG[user.role]?.label ?? user.role : "";
+  const firstName = (user.name ?? "").trim().split(" ")[0] || "there";
 
-        <div className="mt-6 border-t border-gray-100 pt-6 text-left">
-          <p className="text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wide">
-            Quick actions
-          </p>
-          <Link
-            href="/account"
-            className="mb-3 flex items-center justify-between bg-gray-50 hover:bg-gray-100 rounded-xl px-4 py-3 transition"
-          >
-            <span>
-              <span className="block font-semibold text-gray-800">Account settings</span>
-              <span className="block text-xs text-gray-500">Change your password</span>
-            </span>
-            <span aria-hidden>🔐</span>
-          </Link>
+  return (
+    <div className={`${PAGE_BG} flex flex-col`}>
+      <SiteHeader />
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+        <PageHeader
+          eyebrow={roleLabel ? `Signed in · ${roleLabel}` : "Signed in"}
+          title={`Welcome back, ${firstName}`}
+          purpose="Your role doesn't have its own workspace yet. Everything below is live today."
+          actions={
+            <button onClick={() => signOut({ callbackUrl: "/login" })} className={BTN_GHOST}>
+              Log out
+            </button>
+          }
+        />
+
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          {/* The primary action, and the reason anyone is here. */}
           <Link
             href="/doctors"
-            className="flex items-center justify-between bg-blue-50 hover:bg-blue-100 rounded-xl px-4 py-3 transition"
+            className="mc-card-hover group relative overflow-hidden rounded-2xl bg-blue-600 p-5 text-white shadow-md transition hover:shadow-xl sm:col-span-2"
           >
-            <span>
-              <span className="block font-semibold text-blue-800">
-                Check doctor availability
+            <div
+              className="pointer-events-none absolute inset-0 mc-dots text-white/20"
+              aria-hidden
+            />
+            <div className="relative">
+              <Eyebrow tone="slate" className="text-blue-100">
+                Doctor directory
+              </Eyebrow>
+              <p className="mt-2 text-xl font-bold tracking-tight">
+                Check who&apos;s sitting today
+              </p>
+              <p className="mt-1 max-w-md text-sm text-blue-100">
+                Live status, chamber address, OPD hours and the desk number that
+                answers.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-blue-700 transition group-hover:gap-2.5">
+                Open the directory →
               </span>
-              <span className="block text-xs text-gray-500">
-                Live status, patient counts &amp; MR visiting times before you head out
-              </span>
-            </span>
-            <span className="text-blue-600 text-lg">→</span>
+            </div>
+          </Link>
+
+          <Link href="/status-board" className={`mc-card-hover ${SURFACE} block p-5 hover:border-blue-400`}>
+            <p className="font-bold text-slate-900 dark:text-white">Today&apos;s status board</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Everyone confirmed today, on one page — shareable to WhatsApp in a tap.
+            </p>
+          </Link>
+
+          <Link href="/account" className={`mc-card-hover ${SURFACE} block p-5 hover:border-blue-400`}>
+            <p className="font-bold text-slate-900 dark:text-white">Account settings</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Change your password. Signed in as {user.email}.
+            </p>
           </Link>
         </div>
+      </main>
 
-        <button
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          className="mt-6 w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-2 rounded-lg transition"
-        >
-          Log Out
-        </button>
-      </div>
+      <SiteFooter />
     </div>
   );
 }

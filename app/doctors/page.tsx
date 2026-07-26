@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { EditorProfile } from "@/components/auth/editor-profile";
 import { rolesWith } from "@/lib/roles";
@@ -15,6 +16,17 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { DoctorAvatar } from "@/components/doctor-avatar";
 import { DoctorSearch } from "@/components/doctor-search";
+import {
+  PAGE_BG,
+  SURFACE,
+  SELECT_CLS,
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  PageHeader,
+  FilterChip,
+  EmptyState,
+  CardSkeleton,
+} from "@/components/ui/kit";
 import { track } from "@/lib/track";
 import { doctorSlug } from "@/lib/doctor-slug";
 
@@ -455,32 +467,51 @@ export default function DoctorsPage() {
     d.today_plan && (d.today_plan.items.length > 0 || d.today_plan.started_at) ? 1 : 0;
   const ranked = [...doctors].sort((a, b) => sharesToday(b) - sharesToday(a));
 
+  // What is currently narrowing the view. Shown back as removable chips: a
+  // filter a user can't see is a filter they read as a bug — especially now
+  // that landing-page links arrive with one already applied.
+  const activeFilters = [
+    search.trim() ? { label: "Search", value: search.trim(), clear: () => setSearch("") } : null,
+    city !== "all" ? { label: "City", value: city, clear: () => setCity("all") } : null,
+    specialty !== "all"
+      ? { label: "Specialty", value: specialty, clear: () => setSpecialty("all") }
+      : null,
+    statusFilter !== "all"
+      ? {
+          label: "Status",
+          value: `${STATUS_LABEL[statusFilter] ?? statusFilter} now`,
+          clear: () => setStatusFilter("all"),
+        }
+      : null,
+  ].filter(Boolean) as { label: string; value: string; clear: () => void }[];
+
+  function clearAllFilters() {
+    setSearch("");
+    setCity("all");
+    setSpecialty("all");
+    setStatusFilter("all");
+  }
+
   return (
-    <div className="min-h-screen bg-blue-50 flex flex-col">
+    <div className={`${PAGE_BG} flex flex-col`}>
       <SiteHeader />
-      <div className="max-w-6xl mx-auto w-full px-4 py-8 flex-1">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-blue-800">
-              Doctor Directory
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">
-              Check doctor status before you plan your visit.
-            </p>
-          </div>
-          <button
-            onClick={() => void loadFirstPage()}
-            className="self-start sm:self-auto bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
-          >
-            ↻ Refresh Status
-          </button>
-        </div>
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <PageHeader
+          eyebrow="Doctor directory"
+          title="Who's sitting today?"
+          purpose="Live status, chamber address and OPD hours — confirmed today by the chamber, the doctor, or a visiting MR. Always call before you travel."
+          actions={
+            <button onClick={() => void loadFirstPage()} className={BTN_SECONDARY}>
+              ↻ Refresh status
+            </button>
+          }
+          className="mb-6"
+        />
 
         {/* Filters — on a phone the search box gets the full row (it is the
             main tool), and the three dropdowns share one compact row below
             instead of stacking into a screen-tall wall before any doctor. */}
-        <div className="bg-white rounded-2xl shadow-sm p-3 sm:p-4 mb-6 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3">
+        <div className={`${SURFACE} mb-4 grid grid-cols-3 gap-2 p-3 sm:grid-cols-4 sm:gap-3 sm:p-4`}>
           {/* Same type-ahead as the homepage. Picking a row opens that doctor;
               typing keeps filtering the cards below, so the box serves both
               "I know who I want" and "show me who's around". */}
@@ -495,7 +526,8 @@ export default function DoctorsPage() {
           <select
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            className="w-full min-w-0 border border-gray-200 rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm bg-white"
+            aria-label="Filter by city"
+            className={SELECT_CLS}
           >
             <option value="all">All Cities</option>
             {cities.map((c) => (
@@ -505,7 +537,8 @@ export default function DoctorsPage() {
           <select
             value={specialty}
             onChange={(e) => setSpecialty(e.target.value)}
-            className="w-full min-w-0 border border-gray-200 rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm bg-white"
+            aria-label="Filter by specialty"
+            className={SELECT_CLS}
           >
             <option value="all">All Specialties</option>
             {specialties.map((s) => (
@@ -515,7 +548,8 @@ export default function DoctorsPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full min-w-0 border border-gray-200 rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm bg-white"
+            aria-label="Filter by live status"
+            className={SELECT_CLS}
           >
             <option value="all">All Statuses</option>
             {STATUS_KEYS.map((s) => (
@@ -524,24 +558,69 @@ export default function DoctorsPage() {
           </select>
         </div>
 
+        {/* Result count + the filters behind it, in one honest line. */}
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          {!loading ? (
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+              {total.toLocaleString("en-IN")} {total === 1 ? "doctor" : "doctors"}
+              {activeFilters.length > 0 ? " matching" : " listed"}
+            </p>
+          ) : (
+            <p className="text-sm text-slate-400">Loading…</p>
+          )}
+          {activeFilters.map((f) => (
+            <FilterChip key={f.label} label={f.label} value={f.value} onClear={f.clear} />
+          ))}
+          {activeFilters.length > 1 ? (
+            <button
+              onClick={clearAllFilters}
+              className="text-xs font-semibold text-slate-400 underline-offset-2 hover:text-slate-700 hover:underline dark:hover:text-slate-200"
+            >
+              Clear all
+            </button>
+          ) : null}
+        </div>
+
         {/* Login nudge for guests */}
         {!user && (
-          <div className="bg-blue-100 text-blue-800 text-sm rounded-xl px-4 py-3 mb-6">
-            Log in as an MR to update doctor status and patient counts for your beat.
+          <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+            <span className="font-semibold">Working this beat?</span>
+            <span className="text-emerald-800/80 dark:text-emerald-300/80">
+              MRs update status and patient counts from the chamber — it takes a tap.
+            </span>
+            <Link
+              href="/login"
+              className="font-bold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-300"
+            >
+              MR login →
+            </Link>
           </div>
         )}
 
         {/* Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="bg-white rounded-2xl shadow-sm p-5 animate-pulse h-64" />
+              <CardSkeleton key={i} />
             ))}
           </div>
         ) : doctors.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm p-10 text-center text-gray-500">
-            No doctors match these filters.
-          </div>
+          <EmptyState
+            icon={<span className="text-2xl">🔍</span>}
+            title="No doctors match these filters"
+            body={
+              activeFilters.length > 0
+                ? "Try a surname instead of a first name, or widen the filters."
+                : "The directory is still being built for this area."
+            }
+            action={
+              activeFilters.length > 0 ? (
+                <button onClick={clearAllFilters} className={BTN_PRIMARY}>
+                  Clear filters
+                </button>
+              ) : null
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {ranked.map((d) => {
@@ -576,20 +655,26 @@ export default function DoctorsPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && e.target === e.currentTarget) setDetailDoc(d);
                   }}
-                  className="mc-card-hover bg-white rounded-2xl shadow-sm p-4 sm:p-5 flex flex-col cursor-pointer hover:shadow-md"
+                  className={`mc-card-hover ${SURFACE} flex cursor-pointer flex-col p-4 hover:border-blue-300 hover:shadow-lg sm:p-5 ${
+                    // A card whose status is confirmed today gets a hairline of
+                    // liveness down its left edge. It is the only structural
+                    // difference between cards, and it marks the only thing a
+                    // patient is actually scanning for.
+                    live ? "border-l-4 border-l-emerald-500" : ""
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-3 min-w-0">
+                    <div className="flex min-w-0 items-start gap-3">
                       <DoctorAvatar name={d.name} photo={d.photo} size={48} />
                       <div className="min-w-0">
-                      <h2 className="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-1.5 leading-tight">
+                      <h2 className="flex items-center gap-1.5 text-base font-bold leading-tight tracking-tight text-slate-900 sm:text-lg dark:text-white">
                         <span>{d.name}</span>
                         {d.verified === false && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">⏳ Pending</span>
+                          <span className="whitespace-nowrap rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">⏳ Pending</span>
                         )}
                       </h2>
-                      <p className="text-sm sm:text-base text-blue-700 font-semibold">{d.specialty}</p>
-                      <p className="text-sm text-gray-600">{d.qualification}</p>
+                      <p className="text-sm font-semibold text-blue-700 sm:text-base dark:text-blue-400">{d.specialty}</p>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">{d.qualification}</p>
                       {/* Attribution is MR-internal — hide from the public */}
                       {user && d.added_by_name ? (
                         <p className="text-[11px] text-gray-400 mt-0.5">Added by {d.added_by_name} ({roleLabel(d.added_by_role)})</p>

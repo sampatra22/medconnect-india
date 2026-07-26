@@ -9,6 +9,7 @@ import { statusFreshness, describeAge } from "@/lib/status-freshness";
 import { ComboBox } from "@/components/combo-box";
 import { DoctorBulkImport } from "@/components/doctor-bulk-import";
 import { rankSuggestions, SPECIALTIES, QUALIFICATIONS } from "@/lib/medical-vocab";
+import { Segmented } from "@/components/ui/kit";
 
 type Doctor = {
   id: number | string;
@@ -151,13 +152,60 @@ function freshness(d?: Doctor | null) {
   return `${describeAge(f.ageMinutes)}${by ? " by " + by : ""}`;
 }
 
-function Stat({ label, value, sub, tone }: { label: string; value: number | string; sub: string; tone: string }) {
+// A day's figure. `progress` draws a bar underneath — an MR checking this on a
+// scooter reads a bar faster than "7 / 12", and a bar that fills is the only
+// reason anyone opens a planner twice. Emerald is reserved for work actually
+// completed; everything else stays neutral (see docs/design-system.md).
+function Stat({
+  label,
+  value,
+  sub,
+  icon,
+  live,
+  progress,
+}: {
+  label: string;
+  value: number | string;
+  sub: string;
+  icon: string;
+  live?: boolean;
+  progress?: { done: number; total: number };
+}) {
+  const pct =
+    progress && progress.total > 0
+      ? Math.round((progress.done / progress.total) * 100)
+      : null;
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className={`mb-2 inline-grid h-9 w-9 place-items-center rounded-xl text-lg ${tone}`}>●</div>
-      <div className="text-2xl font-extrabold tracking-tight">{value}</div>
-      <div className="text-sm font-medium text-slate-500">{label}</div>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-start justify-between">
+        <div
+          className={`inline-grid h-9 w-9 place-items-center rounded-xl text-lg ${
+            live ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"
+          }`}
+        >
+          {icon}
+        </div>
+        {pct !== null ? (
+          <span className="font-mono text-[11px] font-bold text-slate-400">{pct}%</span>
+        ) : null}
+      </div>
+      <div
+        className={`mt-2 text-2xl font-bold tracking-tight ${
+          live ? "text-emerald-600" : "text-slate-900 dark:text-white"
+        }`}
+      >
+        {value}
+      </div>
+      <div className="text-sm font-semibold text-slate-600 dark:text-slate-300">{label}</div>
       <div className="text-xs text-slate-400">{sub}</div>
+      {pct !== null ? (
+        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -791,10 +839,17 @@ export default function MrDashboard() {
 
       <main className="mx-auto max-w-6xl px-4 pb-16">
         <section className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Planned Today" value={plan.length} sub="doctors on your plan" tone="bg-blue-50 text-blue-600" />
-          <Stat label="Done Today" value={planDone} sub={`${planPending} remaining on plan`} tone="bg-emerald-50 text-emerald-600" />
-          <Stat label="Calls Logged Today" value={doneToday} sub="all visits recorded" tone="bg-violet-50 text-violet-600" />
-          <Stat label="Visits This Month" value={monthVisits.length} sub={`${MONTHS[m]} ${y}`} tone="bg-amber-50 text-amber-600" />
+          <Stat label="Planned today" value={plan.length} sub="doctors on your route" icon="📋" />
+          <Stat
+            label="Done today"
+            value={planDone}
+            sub={planPending === 0 && plan.length > 0 ? "route complete" : `${planPending} left on plan`}
+            icon="✓"
+            live
+            progress={{ done: planDone, total: plan.length }}
+          />
+          <Stat label="Calls logged today" value={doneToday} sub="all visits recorded" icon="📞" />
+          <Stat label="Visits this month" value={monthVisits.length} sub={`${MONTHS[m]} ${y}`} icon="📅" />
         </section>
 
         {/* Module 5 · Call MR — incoming call-back requests from doctors/staff */}
@@ -852,12 +907,17 @@ export default function MrDashboard() {
           </section>
         )}
 
-        <div className="mt-5 flex w-max max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-          <button onClick={() => setTab("plan")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "plan" ? "bg-blue-600 text-white" : "text-slate-500"}`}>📋 Today&apos;s Plan</button>
-          <button onClick={() => setTab("mylist")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "mylist" ? "bg-blue-600 text-white" : "text-slate-500"}`}>⭐ My Doctors{myList.length ? ` (${myList.length})` : ""}</button>
-          <button onClick={() => setTab("doctors")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "doctors" ? "bg-blue-600 text-white" : "text-slate-500"}`}>🩺 Doctors</button>
-          <button onClick={() => setTab("calendar")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "calendar" ? "bg-blue-600 text-white" : "text-slate-500"}`}>📅 Visit Calendar</button>
-        </div>
+        <Segmented
+          className="mt-5"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "plan", label: "📋 Today's Plan" },
+            { value: "mylist", label: `⭐ My Doctors${myList.length ? ` (${myList.length})` : ""}` },
+            { value: "doctors", label: "🩺 Doctors" },
+            { value: "calendar", label: "📅 Visit Calendar" },
+          ]}
+        />
 
         {loading ? (
           <div className="mt-10 text-center text-slate-400">Loading…</div>
