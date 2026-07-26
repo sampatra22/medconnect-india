@@ -147,6 +147,18 @@
   animation: mc-live-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
+/* A faint dot grid for landing-page surfaces. It exists to give the search bar
+   something to sit ON: against flat white the bar read as an afterthought under
+   the headline rather than the point of the page. Inherits `currentColor`, so a
+   section sets its own density with a text-* utility and it costs no images. */
+.mc-dots {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 22px 22px;
+  /* Fades out toward the bottom so the pattern never fights the text below. */
+  mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 85%);
+}
+
 /* A tactile lift on tappable cards — small, quick, only where it invites a tap. */
 .mc-card-hover {
   transition: box-shadow 0.15s ease, transform 0.15s ease;

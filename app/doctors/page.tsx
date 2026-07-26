@@ -311,13 +311,23 @@ export default function DoctorsPage() {
   }
 
   useEffect(() => {
-    // Homepage search lands here as /doctors?q=… — pre-fill the search box.
+    // Deep links from the landing page arrive pre-filtered: ?q= from the search
+    // box, ?specialty= / ?status= from the browse chips and specialty tiles.
+    // Every filter the API accepts is honoured here, so a link can express any
+    // view of the directory — and so a filtered view is shareable at all.
     // Read on mount (not useSearchParams) to avoid a Suspense boundary.
-    const q = new URLSearchParams(window.location.search).get("q");
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("q");
     if (q) {
       setSearch(q);
       setDebouncedSearch(q); // skip the debounce delay on a deep link
     }
+    const linkedSpecialty = sp.get("specialty");
+    if (linkedSpecialty) setSpecialty(linkedSpecialty);
+    const linkedCity = sp.get("city");
+    if (linkedCity) setCity(linkedCity);
+    const linkedStatus = sp.get("status");
+    if (linkedStatus) setStatusFilter(linkedStatus);
     track("directory_view"); // once per visit, not per filter change
   }, []);
 
