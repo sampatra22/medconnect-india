@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { homeFor, ROLE_CONFIG } from "@/lib/roles";
+import { PAGE_BG, SURFACE } from "@/components/ui/kit";
 
 // Account settings — one page for every role. Today that means changing your
 // password; profile fields can join later without a new page.
@@ -26,7 +27,7 @@ export default function AccountPage() {
     return null;
   }
   if (status === "loading" || !user) {
-    return <div className="min-h-screen bg-blue-50" />;
+    return <div className={PAGE_BG} />;
   }
 
   async function changePassword(e: React.FormEvent) {
@@ -61,21 +62,21 @@ export default function AccountPage() {
   const roleLabel = user.role ? ROLE_CONFIG[user.role]?.label ?? user.role : "";
 
   return (
-    <div className="min-h-screen bg-blue-50">
-      <div className="max-w-md mx-auto px-4 py-10">
+    <div className={PAGE_BG}>
+      <div className="mx-auto max-w-md px-4 py-10">
         <Link
           href={homeFor(user.role ?? "")}
-          className="text-sm font-semibold text-blue-700 hover:underline"
+          className="text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400"
         >
           ← Back to dashboard
         </Link>
 
-        <div className="mt-4 bg-white rounded-2xl shadow-sm p-6">
-          <h1 className="text-xl font-bold text-gray-800">Account</h1>
-          <p className="text-sm text-gray-500 mt-1">
+        <div className={`${SURFACE} mt-4 p-6`}>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Account</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {user.name} · {roleLabel}
           </p>
-          <p className="text-xs text-gray-400">{user.email}</p>
+          <p className="text-xs text-slate-400">{user.email}</p>
 
           <form onSubmit={changePassword} className="mt-6 space-y-3">
             <h2 className="text-sm font-bold text-gray-700">Change password</h2>

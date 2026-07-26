@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { homeFor } from "@/lib/roles";
+import { PAGE_BG, SURFACE, BTN_PRIMARY } from "@/components/ui/kit";
+import { AuthBackLink, AuthPublicFooter } from "@/components/auth/auth-chrome";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,13 +56,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-blue-50">
-      <form
-        onSubmit={handleLogin}
-        className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md"
-      >
-        <h1 className="text-2xl font-bold text-blue-700 mb-2">MedConnect India</h1>
-        <p className="text-gray-500 mb-6 text-sm">Sign in to your account</p>
+    <div className={`${PAGE_BG} flex flex-col items-center justify-center px-4 py-10`}>
+      {/* The way out. This page had none — the only exit was the browser's
+          back button, which is not an exit a first-time visitor finds. The
+          brand is the link people already expect to be one. */}
+      <AuthBackLink />
+
+      <form onSubmit={handleLogin} className={`${SURFACE} w-full max-w-md p-8`}>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Welcome back
+        </h1>
+        <p className="mb-6 mt-1 text-sm text-slate-500 dark:text-slate-400">
+          Sign in to update doctor status for your beat.
+        </p>
 
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg px-4 py-3 mb-4 text-sm">
@@ -91,21 +100,21 @@ export default function LoginPage() {
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition disabled:opacity-50"
-        >
-          {loading ? "Signing in…" : "Sign In"}
+        <button type="submit" disabled={loading} className={`${BTN_PRIMARY} w-full`}>
+          {loading ? "Signing in…" : "Sign in"}
         </button>
 
-        <p className="text-sm text-gray-500 text-center mt-4">
+        <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">
           New MR?{" "}
-          <a href="/signup" className="text-blue-600 hover:underline">
+          <Link href="/signup" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
             Create an account
-          </a>
+          </Link>
         </p>
       </form>
+
+      {/* Most people who land here by accident want a doctor, not an account.
+          Sending them to the directory is a better outcome than a bounce. */}
+      <AuthPublicFooter />
     </div>
   );
 }
