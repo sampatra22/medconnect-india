@@ -10,7 +10,8 @@ import {
   StatusAttribution,
   STATUS_LABEL,
 } from "@/components/doctor-status";
-import { statusFreshness, timetableFallback } from "@/lib/status-freshness";
+import { statusFreshness, statusHasQueue, timetableFallback } from "@/lib/status-freshness";
+import { specialtyCode } from "@/lib/specialty-codes";
 import { doctorShareMessage } from "@/lib/doctor-share";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -634,11 +635,37 @@ export default function DoctorsPage() {
               // History if we have it: a post-edit response carries the newest
               // copy on the doctor itself; otherwise the lazy-loaded cache.
               const knownHistory = d.updateHistory ?? historyById[d.id];
-              const live = statusFreshness(
+              const fresh = statusFreshness(
                 d.status,
                 d.status_updated_at,
                 d.status_updated_by_role
-              ).isLive;
+              );
+              const live = fresh.isLive;
+              // The card's stat block. Built from what is actually KNOWN about
+              // this doctor, not from a fixed set of slots — a trump card with
+              // "0.0 RATING" printed on it teaches the reader to ignore the
+              // numbers, which is the opposite of the point. Fewer than two
+              // real figures and the block doesn't appear at all.
+              const stats: { value: string; label: string; live?: boolean }[] = [];
+              if (
+                fresh.confidence === "fresh" &&
+                d.patients_left !== null &&
+                statusHasQueue(d.status)
+              ) {
+                stats.push({
+                  value: String(d.patients_left),
+                  label: d.patients_source === "mr_estimate" ? "in queue ~" : "in queue",
+                  live: true,
+                });
+              }
+              if (d.experience > 0) stats.push({ value: String(d.experience), label: "yrs exp" });
+              if (d.rating > 0) stats.push({ value: d.rating.toFixed(1), label: "rating" });
+              if (d.languages?.length)
+                stats.push({
+                  value: String(d.languages.length),
+                  label: d.languages.length === 1 ? "language" : "languages",
+                });
+              const statCells = stats.slice(0, 3);
               return (
                 <div
                   key={d.id}
@@ -655,15 +682,20 @@ export default function DoctorsPage() {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && e.target === e.currentTarget) setDetailDoc(d);
                   }}
-                  className={`mc-card-hover ${SURFACE} flex cursor-pointer flex-col p-4 hover:border-blue-300 hover:shadow-lg sm:p-5 ${
+                  className={`mc-trump ${SURFACE} relative flex cursor-pointer flex-col overflow-hidden p-4 hover:border-blue-300 sm:p-5 ${
                     // A card whose status is confirmed today gets a hairline of
-                    // liveness down its left edge. It is the only structural
-                    // difference between cards, and it marks the only thing a
-                    // patient is actually scanning for.
-                    live ? "border-l-4 border-l-emerald-500" : ""
+                    // liveness down its left edge — and the foil sheen. It is
+                    // the only structural difference between cards, and it
+                    // marks the only thing a patient is actually scanning for.
+                    live ? "mc-trump-live border-l-4 border-l-emerald-500" : ""
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  {/* The corner mark, behind everything. */}
+                  <span className="mc-rank" aria-hidden>
+                    {specialtyCode(d.specialty)}
+                  </span>
+
+                  <div className="relative flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-start gap-3">
                       <DoctorAvatar name={d.name} photo={d.photo} size={48} />
                       <div className="min-w-0">
@@ -825,7 +857,31 @@ export default function DoctorsPage() {
                         👜 MR visiting time: {[d.mr_visiting_days, d.mr_visiting_time].filter(Boolean).join(" · ")}
                       </p>
                     )}
-                    <p>⭐ {d.rating} · {d.experience} yrs experience</p>
+                    {/* The stat block — a trump card's comparable numbers.
+                        Mono figures so they line up down a column of cards and
+                        the eye can compare without reading. A live queue count
+                        leads and is the only emerald figure here. */}
+                    {statCells.length >= 2 ? (
+                      <div
+                        className="grid divide-x divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800/40"
+                        style={{ gridTemplateColumns: `repeat(${statCells.length}, minmax(0, 1fr))` }}
+                      >
+                        {statCells.map((s) => (
+                          <div key={s.label} className="px-2 py-2 text-center">
+                            <div
+                              className={`font-mono text-lg font-bold leading-none tracking-tight ${
+                                s.live ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-white"
+                              }`}
+                            >
+                              {s.value}
+                            </div>
+                            <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                              {s.label}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
 
                     {/* Module 4: the doctor's own shared plan for today —
                         patients pick their moment, MRs cross-check status. */}

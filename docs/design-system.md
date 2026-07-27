@@ -72,6 +72,24 @@ PAGE_BG
 
 ---
 
+## The doctor card
+
+The one component patients actually look at, so it gets its own treatment: a **collectible-card format, played straight**. The reference is a trump card because that format solved this exact problem decades ago — one subject, a handful of comparable numbers, readable at arm's length, satisfying to flick through. A grid of 200 doctors is the same problem.
+
+Four parts (CSS in `globals.css`, markup in `app/doctors/page.tsx`):
+
+1. **`.mc-trump`** — a printed lip along the top edge (light falloff, so it reads as a surface catching light rather than a white rectangle) plus a soft two-layer shadow. On hover: 6px lift, **3° tilt**, 1.2% scale.
+2. **`.mc-rank`** — the specialty's short mark (`specialtyCode()` in `lib/specialty-codes.ts`), set large and faint in the top-right corner, behind the content. Findable in peripheral vision when scanning a grid; invisible when reading one card. The map is hand-written, not truncated — "Neurology" and "Nephrology" must never share a mark.
+3. **The stat block** — mono figures in a bordered strip, so numbers line up down a column of cards and the eye compares without reading. **Built from what is actually known**, not fixed slots: a card printed with "0.0 RATING" teaches the reader to ignore the numbers. Fewer than two real figures → no block. A live queue count leads and is the only emerald figure.
+4. **`.mc-trump-live`** — the foil sheen, and it is **earned**: only cards confirmed today get it, same rule as the emerald dot. It sweeps **once** on hover and never loops — 200 permanently shimmering cards is a migraine, not a feature.
+
+Constraints that keep it professional rather than a toy, and fast on a cheap Android:
+
+- Depth is one soft shadow, never a bevel or an inner glow.
+- Tilt only under `@media (hover: hover) and (pointer: fine)` — on touch, `:hover` sticks after a tap and would freeze cards mid-lift.
+- **Transform and gradient only.** No blur, no `filter`, no JS, no pointer tracking.
+- Everything off under `prefers-reduced-motion`: the card keeps its depth, it just stops moving.
+
 ## Motion
 
 Three moves only, all in `globals.css`, all reduced-motion safe:

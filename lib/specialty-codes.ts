@@ -56,3 +56,60 @@ export function expandSpecialty(raw: string | null | undefined): string {
   const key = v.toUpperCase().replace(/[^A-Z]/g, "");
   return CODE_MAP[key] ?? v; // unknown → keep exactly as given
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The reverse trip: full specialty → a short code, for the mark printed in the
+// corner of a doctor card. Import expands codes to names for READING; this
+// contracts names to codes for GLANCING — a three-letter mark is recognisable
+// in peripheral vision at a size no full word survives, which is the whole job
+// of a card's corner.
+//
+// Deliberately hand-mapped rather than derived: "Neurology" and "Nephrology"
+// both truncate to "NEP"/"NEU" territory, and two specialties sharing a mark
+// would make the mark worse than useless.
+// ─────────────────────────────────────────────────────────────────────────────
+const RANK_CODE: Record<string, string> = {
+  "General Medicine": "MED",
+  "General Surgery": "SUR",
+  "General Practice": "GP",
+  Cardiology: "CAR",
+  Dermatology: "DER",
+  Diabetology: "DIA",
+  ENT: "ENT",
+  Endocrinology: "END",
+  Gastroenterology: "GAS",
+  Gynecology: "GYN",
+  Hematology: "HEM",
+  Nephrology: "NEP",
+  Neurology: "NEU",
+  Neurosurgery: "NSG",
+  Oncology: "ONC",
+  Ophthalmology: "OPH",
+  Orthopedics: "ORT",
+  Pediatrics: "PED",
+  Psychiatry: "PSY",
+  Pulmonology: "PUL",
+  Rheumatology: "RHE",
+  Urology: "URO",
+  Anesthesiology: "ANE",
+  Dentistry: "DEN",
+  Physiotherapy: "PHY",
+  Radiology: "RAD",
+  Pathology: "PAT",
+  "Plastic Surgery": "PLA",
+  Ayurveda: "AYU",
+  Homeopathy: "HOM",
+};
+
+/** Short corner mark for a specialty. Unknown specialties fall back to their
+ *  first three letters — never blank, so every card carries a mark. */
+export function specialtyCode(specialty: string | null | undefined): string {
+  const v = (specialty ?? "").trim();
+  if (!v) return "GEN";
+  const exact = RANK_CODE[v];
+  if (exact) return exact;
+  // Try the canonical spelling first, in case the value is itself a code.
+  const canonical = RANK_CODE[expandSpecialty(v)];
+  if (canonical) return canonical;
+  return v.replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase() || "GEN";
+}

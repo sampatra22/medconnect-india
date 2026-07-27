@@ -167,9 +167,109 @@
   transform: translateY(-2px);
 }
 
-/* Accessibility: honour a user's reduced-motion setting — no pulse, no lift. */
+/* ── The doctor card ─────────────────────────────────────────────────────────
+   A collectible-card treatment, played straight: a printed lip along the top
+   edge, real layered depth, a corner mark, and a stat block. The reference is
+   a trump card because that format solved this exact problem decades ago —
+   one subject, a handful of comparable numbers, readable at arm's length,
+   and satisfying to flick through. A directory of 200 doctors is the same
+   problem.
+
+   What keeps it professional rather than a toy: the depth is one soft
+   two-layer shadow, not a bevel; the tilt is 3° and only on real pointers;
+   and the foil sheen is EARNED — it appears only on cards confirmed today
+   (.mc-trump-live). A card that shimmers is telling you something true.
+
+   Cost matters here: this is transform + gradient only. No blur, no filter,
+   no JS. It stays smooth on the cheap Android the audience actually holds. */
+.mc-trump {
+  position: relative;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 8px 20px -12px rgba(15, 23, 42, 0.2);
+}
+/* The printed lip: a light falloff down from the top edge, so the card reads
+   as a physical surface catching light rather than a rectangle of white. */
+.mc-trump::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 40%);
+  pointer-events: none;
+}
+.dark .mc-trump::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 40%);
+}
+
+/* The foil. Reserved for cards whose status was confirmed today — the same
+   rule the emerald dot follows. Sweeps once on hover, never loops: a
+   permanently animating grid of 200 cards is a migraine, not a feature. */
+.mc-trump-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(16, 185, 129, 0.14) 45%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(16, 185, 129, 0.14) 55%,
+    transparent 68%
+  );
+  transform: translateX(-130%);
+}
+
+/* Tilt only where there is a real pointer. On touch, :hover sticks after a tap
+   and would leave cards frozen mid-lift. */
+@media (hover: hover) and (pointer: fine) {
+  .mc-trump:hover {
+    transform: perspective(1000px) translateY(-6px) rotateX(3deg) scale(1.012);
+    box-shadow:
+      0 2px 4px rgba(15, 23, 42, 0.06),
+      0 26px 44px -22px rgba(15, 23, 42, 0.38);
+  }
+  .mc-trump-live::after {
+    transition: transform 0.75s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .mc-trump-live:hover::after {
+    transform: translateX(130%);
+  }
+}
+
+/* The corner mark — a specialty's three letters, set large and faint behind
+   the content. Findable in peripheral vision when scanning a grid; invisible
+   when reading one card. */
+.mc-rank {
+  position: absolute;
+  top: -0.35rem;
+  right: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 3.25rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: rgba(15, 23, 42, 0.05);
+  pointer-events: none;
+  user-select: none;
+}
+.dark .mc-rank {
+  color: rgba(255, 255, 255, 0.05);
+}
+.mc-trump-live .mc-rank {
+  color: rgba(16, 185, 129, 0.11);
+}
+
+/* Accessibility: honour a user's reduced-motion setting — no pulse, no lift,
+   no tilt, no foil. The card keeps its depth; it just stops moving. */
 @media (prefers-reduced-motion: reduce) {
   .mc-live::after { animation: none; }
   .mc-card-hover { transition: none; }
   .mc-card-hover:hover { transform: none; }
+  .mc-trump { transition: none; }
+  .mc-trump:hover { transform: none; }
+  .mc-trump-live::after { display: none; }
 }
