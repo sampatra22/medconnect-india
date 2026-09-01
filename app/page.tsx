@@ -97,25 +97,22 @@ export default async function Home() {
           {/* Eyebrow. When the database has something live to say, it says the
               counted thing; otherwise it says what the page is. Never a claim
               dressed up as a metric. */}
-          {/* A pulsing green dot next to a number reads as clickable whether or
-              not it is one — so when there IS a number, it goes to exactly the
-              doctors it counted. Without a count there is nothing to open, so
-              it stays plain text rather than a link to a promise. */}
-          {stats && stats.confirmedToday > 0 ? (
-            <Link
-              href={`/doctors?status=${LIVE_FILTER}`}
-              className="group inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 shadow-sm backdrop-blur transition hover:border-emerald-400 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-900 dark:bg-slate-900/80 dark:text-emerald-400 dark:hover:border-emerald-700"
-            >
-              <span className="relative inline-block h-2 w-2 rounded-full bg-emerald-500 text-emerald-500 mc-live" />
-              {stats.confirmedToday} doctors confirmed today
-              <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          ) : (
-            <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 shadow-sm backdrop-blur dark:border-emerald-900 dark:bg-slate-900/80 dark:text-emerald-400">
-              <span className="relative inline-block h-2 w-2 rounded-full bg-emerald-500 text-emerald-500 mc-live" />
-              Live doctor availability
-            </p>
-          )}
+          {/* A pulsing green dot reads as clickable whether or not it is one,
+              so it always is — with a count it opens exactly the doctors it
+              counted; without one it still opens the live view, which is where
+              somebody tapping "Live doctor availability" is trying to go. An
+              empty list there is an answer ("nobody has reported yet today"),
+              and the directory says so in its own words. */}
+          <Link
+            href={`/doctors?status=${LIVE_FILTER}`}
+            className="group inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 shadow-sm backdrop-blur transition hover:border-emerald-400 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-emerald-900 dark:bg-slate-900/80 dark:text-emerald-400 dark:hover:border-emerald-700"
+          >
+            <span className="relative inline-block h-2 w-2 rounded-full bg-emerald-500 text-emerald-500 mc-live" />
+            {stats && stats.confirmedToday > 0
+              ? `${stats.confirmedToday} doctors confirmed today`
+              : "Live doctor availability"}
+            <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" />
+          </Link>
 
           <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-balance text-slate-900 sm:text-6xl dark:text-white">
             Is the doctor available{" "}
