@@ -10,7 +10,13 @@ import {
   StatusAttribution,
   STATUS_LABEL,
 } from "@/components/doctor-status";
-import { statusFreshness, statusHasQueue, timetableFallback } from "@/lib/status-freshness";
+import {
+  statusFreshness,
+  statusHasQueue,
+  timetableFallback,
+  LIVE_FILTER,
+  LIVE_FILTER_LABEL,
+} from "@/lib/status-freshness";
 import { specialtyCode } from "@/lib/specialty-codes";
 import { doctorShareMessage } from "@/lib/doctor-share";
 import { SiteFooter } from "@/components/site-footer";
@@ -480,7 +486,11 @@ export default function DoctorsPage() {
     statusFilter !== "all"
       ? {
           label: "Status",
-          value: `${STATUS_LABEL[statusFilter] ?? statusFilter} now`,
+          // "live" is a view, not a status — it reads as itself, not "live now".
+          value:
+            statusFilter === LIVE_FILTER
+              ? LIVE_FILTER_LABEL
+              : `${STATUS_LABEL[statusFilter] ?? statusFilter} now`,
           clear: () => setStatusFilter("all"),
         }
       : null,
@@ -553,6 +563,10 @@ export default function DoctorsPage() {
             className={SELECT_CLS}
           >
             <option value="all">All Statuses</option>
+            {/* The landing page's live count lands here. It is deliberately
+                broader than any single status: someone stood in that chamber
+                today and told us something. */}
+            <option value={LIVE_FILTER}>{LIVE_FILTER_LABEL}</option>
             {STATUS_KEYS.map((s) => (
               <option key={s} value={s}>{STATUS_LABEL[s]} now</option>
             ))}

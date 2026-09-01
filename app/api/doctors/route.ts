@@ -8,7 +8,7 @@ import { serializeDoctor } from "@/lib/serialize";
 import { guarded } from "@/lib/api";
 import { rateLimit } from "@/lib/rate-limit";
 import { istToday } from "@/lib/ist";
-import { liveSince } from "@/lib/status-freshness";
+import { liveSince, LIVE_FILTER } from "@/lib/status-freshness";
 
 // Module 6: MRs (and admins) can add doctors they actually visit.
 const CAN_ADD = rolesWith("add_doctor");
@@ -25,6 +25,9 @@ const normName = (s: string) =>
 const FILTERABLE_STATUSES = new Set([
   "available", "busy", "token_full", "no_mr_today", "holiday", "opd_closed",
 ]);
+
+// ?status=live — "confirmed today, whatever the answer was". Defined once in
+// lib/status-freshness.ts alongside the bound it depends on.
 
 // Public directory: anyone can read VERIFIED doctors. Unverified profiles
 // (MR-added, awaiting admin approval) are visible only to their creator and
@@ -61,7 +64,11 @@ export const GET = guarded(async (request: NextRequest) => {
   // pragmatic SQL for it and tolerates spacing/case variance.
   if (city) and.push({ chamberAddress: { contains: city, mode: "insensitive" } });
   if (specialty) and.push({ specialty: { equals: specialty, mode: "insensitive" } });
-  if (FILTERABLE_STATUSES.has(status)) {
+  if (status === LIVE_FILTER) {
+    // Every doctor someone confirmed today, in any state. Same bound, no
+    // status equality — the count and the list stay one query apart.
+    and.push({ statusUpdatedAt: { gte: liveSince() } });
+  } else if (FILTERABLE_STATUSES.has(status)) {
     // "Show available NOW", not "raw field says available". liveSince() is the
     // trust rule's own DB bound (lib/status-freshness.ts) — a two-day-old
     // 'available' must not match here, same as the badge refuses to show it.

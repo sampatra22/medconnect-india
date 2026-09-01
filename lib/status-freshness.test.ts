@@ -6,6 +6,7 @@ import {
   timetableFallback,
   statusHasQueue,
   FRESH_MINUTES,
+  LIVE_FILTER,
 } from "@/lib/status-freshness";
 
 // IST is UTC+5:30 — these UTC instants are chosen so the IST wall clock is
@@ -170,4 +171,24 @@ test("only a sitting doctor can have a queue", () => {
   assert.equal(statusHasQueue(null), false);
   assert.equal(statusHasQueue(undefined), false);
   assert.equal(statusHasQueue("something_new"), false);
+});
+
+test("the 'live' directory view cannot collide with a real status", () => {
+  // ?status=live means "confirmed today, any answer". If a future status were
+  // ever named "live", the API's `status === LIVE_FILTER` branch would swallow
+  // it and the homepage count would quietly start opening a different list.
+  const REAL_STATUSES = [
+    "available",
+    "busy",
+    "holiday",
+    "no_mr_today",
+    "token_full",
+    "opd_closed",
+  ];
+  assert.ok(
+    !REAL_STATUSES.includes(LIVE_FILTER),
+    `LIVE_FILTER ("${LIVE_FILTER}") must not be one of the six statuses`
+  );
+  // It is a view, not a sitting — it must never claim a queue either.
+  assert.equal(statusHasQueue(LIVE_FILTER), false);
 });

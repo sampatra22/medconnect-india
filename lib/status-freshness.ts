@@ -168,6 +168,22 @@ export function liveSince(now: Date = new Date()): Date {
 }
 
 /**
+ * The directory view that means "confirmed today, whatever the answer was" —
+ * `/doctors?status=live`. It is NOT one of the six statuses; it is the whole
+ * set `liveSince()` bounds, which is exactly what the homepage's live count
+ * counts (lib/home-stats.ts → confirmedToday).
+ *
+ * It lives here so the count, the link and the WHERE clause cannot drift apart.
+ * The version of this page that linked the count to `?status=available` opened
+ * a strictly smaller list than the number it was printed on — every chamber
+ * that reported Busy, Token Full or OPD Closed today was dropped on the way —
+ * and on a day when nobody happened to be Available, the tile led to an empty
+ * page. A number that opens the wrong list is worse than one that opens none.
+ */
+export const LIVE_FILTER = "live";
+export const LIVE_FILTER_LABEL = "Confirmed today";
+
+/**
  * What the card should say when a status has gone stale: the doctor's usual
  * hours, clearly labelled as a pattern rather than a confirmation.
  *
