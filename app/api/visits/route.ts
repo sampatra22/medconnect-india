@@ -32,7 +32,9 @@ export async function GET(request: NextRequest) {
   const month = sp.get("month");
   const doctorId = sp.get("doctor_id");
 
-  const where: Prisma.VisitWhereInput = {};
+  // An MR sees only their OWN visits. Before this, any MR could list every MR's
+  // visit history, with names and emails. Admins still see everyone's.
+  const where: Prisma.VisitWhereInput = user.role === "admin" ? {} : { mrId: user.id };
   if (date) where.date = date;
   else if (month) where.date = { startsWith: month };
   if (doctorId) where.doctorId = doctorId;
