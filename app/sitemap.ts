@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { doctorSlug } from "@/lib/doctor-slug";
+import { hubCounts, hubSlug, isThin } from "@/lib/hubs";
 import { SITE_URL, SITE_LAUNCHED } from "@/lib/site";
 
 // Static routes plus every VERIFIED doctor's own page — this is how a patient
@@ -21,10 +22,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const docs = await prisma.doctor.findMany({
       where: { verified: true },
-      select: { id: true, name: true, updatedAt: true },
+      select: { id: true, name: true, updatedAt: true, specialty: true, chamberAddress: true },
     });
+    // City / specialty hubs with enough doctors to be worth indexing (thin ones are noindex: see lib/hubs.ts).
+    const { city, spec, both } = hubCounts(docs);
+    const hubs: MetadataRoute.Sitemap = [
+      ...[...city].filter(([, n]) => !isThin(n)).map(([c]) => `/doctors/in/${hubSlug(c)}`),
+      ...[...spec].filter(([, n]) => !isThin(n)).map(([s]) => `/doctors/specialty/${hubSlug(s)}`),
+      ...[...both].filter(([, n]) => !isThin(n)).map(([k]) => {
+        const [c, s] = k.split("\u0000");
+        return `/doctors/in/${hubSlug(c)}/${hubSlug(s)}`;
+      }),
+    ].map((path) => ({ url: SITE_URL + path, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 }));
     return [
       ...staticRoutes,
+      ...hubs,
       ...docs.map((d) => ({
         url: `${SITE_URL}/doctors/${doctorSlug(d)}`,
         lastModified: d.updatedAt,
